@@ -49,3 +49,10 @@ async def run(args):
         if telnet:
             telnet.close()
             await telnet.wait_closed()
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(run(parse_args()))
+    except KeyboardInterrupt:
+        print("стоп")
