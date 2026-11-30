@@ -1,3 +1,4 @@
 pytest
 asyncssh
 aiohttp
+geoip2
