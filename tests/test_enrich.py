@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from honeypot.enrich import count_by, enrich_events, enrich_ip, lookup, reverse_dns
 
 
@@ -41,6 +42,36 @@ def test_enrich_events_does_not_change_source():
     assert "enrich" not in events[0]
 
 
+def test_maxmind_readers():
+    class City:
+        def city(self, ip):
+            return SimpleNamespace(country=SimpleNamespace(iso_code="DE"))
+
+    class Asn:
+        def asn(self, ip):
+            return SimpleNamespace(autonomous_system_number=24940,
+                                   autonomous_system_organization="Hetzner")
+
+    r = lookup("203.0.113.9", city_reader=City(), asn_reader=Asn())
+    assert r["country"] == "DE"
+    assert r["asn"] == "AS24940"
+    assert r["org"] == "Hetzner"
+    assert r["source"] == "maxmind"
+
+
+def test_maxmind_fallback():
+    class Bad:
+        def city(self, ip):
+            raise OSError("нет ip в базе")
+
+        def asn(self, ip):
+            raise OSError("нет ip в базе")
+
+    r = lookup("185.10.1.5", city_reader=Bad(), asn_reader=Bad())
+    assert r["country"] == "RU"
+    assert r["source"] == "offline"
+
+    
 def test_count_by():
     events = [{"src_ip": "185.10.1.5"}] * 3 + [{"src_ip": "8.8.8.8"}]
     assert count_by(events)["RU"] == 3
